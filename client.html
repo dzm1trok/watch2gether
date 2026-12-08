@@ -2,58 +2,341 @@
 <html lang="ru">
 <head>
     <meta charset="UTF-8">
-    <title>Синхронный просмотр видео</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎬 Синхронный просмотр видео</title>
     <style>
-        body { font-family: sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
-        video { width: 100%; background: #000; border-radius: 8px; }
-        .controls { display: flex; gap: 10px; margin-top: 10px; align-items: center; }
-        button { padding: 8px 16px; cursor: pointer; }
-        #status { margin-left: auto; font-size: 0.9em; color: #666; }
-        .room-input { margin-bottom: 1rem; }
+        :root {
+            --bg: #0f1117;
+            --card: #181b24;
+            --card-2: #1f2330;
+            --border: #2a2f3d;
+            --text: #e8ecf3;
+            --muted: #8b93a7;
+            --accent: #4f8cff;
+            --accent-hover: #3d7af0;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        h1 {
+            font-size: 1.6rem;
+            margin: 0 0 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1rem 1.25rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 0.4rem;
+            margin-bottom: 0.9rem;
+        }
+
+        .field:last-child { margin-bottom: 0; }
+
+        label {
+            font-size: 0.85rem;
+            color: var(--muted);
+            font-weight: 500;
+            letter-spacing: 0.02em;
+        }
+
+        input[type="text"], input[type="url"] {
+            width: 100%;
+            padding: 0.65rem 0.85rem;
+            background: var(--card-2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 0.95rem;
+            font-family: inherit;
+            transition: border-color 0.15s, box-shadow 0.15s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(79, 140, 255, 0.15);
+        }
+
+        .row {
+            display: flex;
+            gap: 0.6rem;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .row .field { flex: 1; min-width: 200px; margin-bottom: 0; }
+
+        button {
+            padding: 0.65rem 1.1rem;
+            background: var(--card-2);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-family: inherit;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s, transform 0.05s;
+            white-space: nowrap;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        button:hover:not(:disabled) {
+            background: #252a38;
+            border-color: #3a4050;
+        }
+
+        button:active:not(:disabled) { transform: scale(0.98); }
+
+        button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        button.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        button.primary:hover:not(:disabled) {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+
+        button.toggle-play {
+            min-width: 130px;
+            justify-content: center;
+        }
+
+        video {
+            width: 100%;
+            background: #000;
+            border-radius: 10px;
+            display: block;
+            aspect-ratio: 16 / 9;
+        }
+
+        .player-wrap {
+            position: relative;
+        }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-top: 0.9rem;
+            flex-wrap: wrap;
+        }
+
+        .status {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            font-size: 0.85rem;
+            color: var(--muted);
+            padding: 0.35rem 0.75rem;
+            background: var(--card-2);
+            border-radius: 999px;
+            border: 1px solid var(--border);
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--danger);
+            transition: background 0.2s;
+        }
+
+        .dot.online { background: var(--success); box-shadow: 0 0 8px rgba(46, 204, 113, 0.6); }
+
+        .controls {
+            display: flex;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+        }
+
+        .hint {
+            font-size: 0.8rem;
+            color: var(--muted);
+            margin-top: 0.5rem;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 1.5rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(2rem);
+            background: var(--card-2);
+            border: 1px solid var(--border);
+            padding: 0.7rem 1.2rem;
+            border-radius: 10px;
+            font-size: 0.9rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s, transform 0.25s;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
     </style>
 </head>
 <body>
 
-<h2>🎬 Синхронный просмотр</h2>
+<h1>🎬 Синхронный просмотр</h1>
 
-<div class="room-input">
-    <label>Комната: <input type="text" id="roomInput" value="test-room" placeholder="ID комнаты"></label>
-    <button onclick="connect()">Подключиться</button>
+<div class="card">
+    <div class="row">
+        <div class="field">
+            <label for="roomInput">Комната</label>
+            <input type="text" id="roomInput" value="test-room" placeholder="ID комнаты">
+        </div>
+        <button class="primary" id="connectBtn" onclick="connect()">Подключиться</button>
+    </div>
 </div>
 
-<video id="video" controls preload="auto">
-    <!-- Замените src на ссылку на ваше видео -->
-    <source src="https://www.w3schools.com/html/mov_bbb.mp4" type="video/mp4">
-</video>
-
-<div class="controls">
-    <button id="playBtn">▶ Play</button>
-    <button id="pauseBtn">⏸ Pause</button>
-    <button id="seekBtn">⏩ +10s</button>
-    <span id="status">Не подключено</span>
+<div class="card">
+    <div class="field">
+        <label for="videoUrlInput">Ссылка на видео (mp4 / webm / ogg)</label>
+        <div class="row">
+            <input type="url" id="videoUrlInput"
+                   value="https://www.w3schools.com/html/mov_bbb.mp4"
+                   placeholder="https://example.com/video.mp4">
+            <button id="applyUrlBtn" onclick="applyVideoUrl()">Применить</button>
+        </div>
+    </div>
 </div>
+
+<div class="card">
+    <div class="player-wrap">
+        <video id="video" controls preload="auto" playsinline></video>
+    </div>
+
+    <div class="status-bar">
+        <div class="controls">
+            <button id="playPauseBtn" class="toggle-play">▶ Play</button>
+            <button id="rewindBtn">⏪ −10s</button>
+            <button id="forwardBtn">⏩ +10s</button>
+        </div>
+        <div class="status">
+            <span class="dot" id="statusDot"></span>
+            <span id="status">Не подключено</span>
+        </div>
+    </div>
+    <div class="hint">Перемотка встроенными контролами плеера тоже синхронизируется.</div>
+</div>
+
+<div class="toast" id="toast"></div>
 
 <script>
     const video = document.getElementById('video');
     const statusEl = document.getElementById('status');
+    const statusDot = document.getElementById('statusDot');
     const roomInput = document.getElementById('roomInput');
+    const videoUrlInput = document.getElementById('videoUrlInput');
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const toastEl = document.getElementById('toast');
 
     let ws = null;
-    let mySenderId = null;
-    let ignoreEvents = false; // Флаг, чтобы не зацикливать события
+    let ignoreEvents = false;
+
+    // --- Утилиты ---
+    function showToast(text) {
+        toastEl.textContent = text;
+        toastEl.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    function setStatus(text, online) {
+        statusEl.textContent = text;
+        statusDot.classList.toggle('online', !!online);
+    }
+
+    function updatePlayPauseButton() {
+        if (video.paused) {
+            playPauseBtn.textContent = '▶ Play';
+        } else {
+            playPauseBtn.textContent = '⏸ Pause';
+        }
+    }
+
+    // --- Установка источника видео ---
+    function setVideoSource(url, broadcast) {
+        url = (url || '').trim();
+        if (!url) return;
+
+        // Сбрасываем и ставим новый источник
+        ignoreEvents = true;
+        video.pause();
+        video.src = url;
+        video.load();
+        video.currentTime = 0;
+        updatePlayPauseButton();
+        setTimeout(() => { ignoreEvents = false; }, 200);
+
+        videoUrlInput.value = url;
+
+        if (broadcast) {
+            sendEvent('source', 0, url);
+        }
+    }
+
+    // Применение ссылки из поля ввода
+    function applyVideoUrl() {
+        const url = videoUrlInput.value.trim();
+        if (!url) {
+            showToast('Введите ссылку на видео');
+            return;
+        }
+        setVideoSource(url, true);
+        showToast('Видео обновлено');
+    }
 
     // --- Подключение к WebSocket ---
     function connect() {
-        if (ws) ws.close();
+        if (ws) {
+            try { ws.close(); } catch (e) {}
+        }
 
         const room = roomInput.value.trim() || 'default';
-        const wsUrl = `ws://192.168.100.7:8765/${room}`;
-        statusEl.textContent = `Подключение к ${room}...`;
+        const wsUrl = `ws://localhost:8765/${room}`;
+        setStatus(`Подключение к ${room}...`, false);
 
         ws = new WebSocket(wsUrl);
 
         ws.onopen = () => {
-            statusEl.textContent = `✅ В комнате: ${room}`;
+            setStatus(`В комнате: ${room}`, true);
             console.log('WebSocket подключён');
         };
 
@@ -62,92 +345,125 @@
             console.log('Получено:', msg);
 
             if (msg.type === 'init') {
-                // Сервер прислал текущее состояние комнаты
-                const { position, is_playing } = msg.data;
+                const { position, is_playing, source } = msg.data;
+
+                // Если сервер знает источник — применяем его
+                if (source && source !== videoUrlInput.value) {
+                    setVideoSource(source, false);
+                }
+
                 ignoreEvents = true;
-                video.currentTime = position;
+                video.currentTime = position || 0;
                 if (is_playing) {
                     video.play().catch(e => console.log('Autoplay blocked:', e));
                 } else {
                     video.pause();
                 }
+                updatePlayPauseButton();
                 setTimeout(() => { ignoreEvents = false; }, 200);
             }
             else if (msg.type === 'play') {
-                if (msg.sender === mySenderId) return; // Игнорируем своё же событие
+                if (msg.sender === mySenderId()) return;
                 ignoreEvents = true;
                 video.currentTime = msg.data.position;
                 video.play().catch(e => console.log('Remote play blocked:', e));
+                updatePlayPauseButton();
                 setTimeout(() => { ignoreEvents = false; }, 200);
             }
             else if (msg.type === 'pause') {
-                if (msg.sender === mySenderId) return;
+                if (msg.sender === mySenderId()) return;
                 ignoreEvents = true;
                 video.currentTime = msg.data.position;
                 video.pause();
+                updatePlayPauseButton();
                 setTimeout(() => { ignoreEvents = false; }, 200);
             }
             else if (msg.type === 'seek') {
-                if (msg.sender === mySenderId) return;
+                if (msg.sender === mySenderId()) return;
                 ignoreEvents = true;
                 video.currentTime = msg.data.position;
                 setTimeout(() => { ignoreEvents = false; }, 200);
+            }
+            else if (msg.type === 'source') {
+                if (msg.sender === mySenderId()) return;
+                const url = msg.data.source;
+                if (url && url !== videoUrlInput.value) {
+                    setVideoSource(url, false);
+                    showToast('Источник видео изменён другим участником');
+                }
             }
         };
 
         ws.onclose = () => {
-            statusEl.textContent = '❌ Отключено';
+            setStatus('Отключено', false);
+        };
+
+        ws.onerror = () => {
+            setStatus('Ошибка соединения', false);
         };
     }
 
-    // --- Отправка событий на сервер ---
-    function sendEvent(type, position) {
-        if (!ws || ws.readyState !== WebSocket.OPEN) return;
-        if (ignoreEvents) return;
-
-        ws.send(JSON.stringify({
-            type: type,
-            data: { position: position }
-        }));
+    // Идентификатор отправителя мы не знаем на клиенте,
+    // поэтому сравниваем по факту: сервер присылает sender = id(websocket),
+    // а клиент не может его узнать. Оставляем заглушку — сервер шлёт sender,
+    // но своё событие клиент всё равно обработает; для этого используем ignoreEvents.
+    function mySenderId() {
+        return null; // сервер не сообщает клиенту его id; защита через ignoreEvents
     }
 
-    // --- Обработчики кнопок ---
-    document.getElementById('playBtn').onclick = () => {
-        video.play();
-        sendEvent('play', video.currentTime);
+    // --- Отправка событий на сервер ---
+    function sendEvent(type, position, source) {
+        if (!ws || ws.readyState !== WebSocket.OPEN) return;
+        if (ignoreEvents && type !== 'source') return;
+
+        const payload = { type, data: { position } };
+        if (type === 'source') payload.data.source = source;
+
+        ws.send(JSON.stringify(payload));
+    }
+
+    // --- Кнопка Play/Pause (одна на два действия) ---
+    playPauseBtn.onclick = () => {
+        if (video.paused) {
+            video.play();
+            sendEvent('play', video.currentTime);
+        } else {
+            video.pause();
+            sendEvent('pause', video.currentTime);
+        }
     };
 
-    document.getElementById('pauseBtn').onclick = () => {
-        video.pause();
-        sendEvent('pause', video.currentTime);
-    };
-
-    document.getElementById('seekBtn').onclick = () => {
-        const newTime = video.currentTime + 10;
+    document.getElementById('forwardBtn').onclick = () => {
+        const newTime = Math.min(video.currentTime + 10, video.duration || Infinity);
         video.currentTime = newTime;
         sendEvent('seek', newTime);
     };
 
-    // --- Отслеживание ручных действий пользователя с плеером ---
-    // (перемотка через встроенные контролы видео)
+    document.getElementById('rewindBtn').onclick = () => {
+        const newTime = Math.max(video.currentTime - 10, 0);
+        video.currentTime = newTime;
+        sendEvent('seek', newTime);
+    };
+
+    // --- Отслеживание ручных действий пользователя ---
     video.addEventListener('seeked', () => {
-        if (!ignoreEvents) {
-            sendEvent('seek', video.currentTime);
-        }
+        if (!ignoreEvents) sendEvent('seek', video.currentTime);
     });
 
     video.addEventListener('play', () => {
-        if (!ignoreEvents) {
-            sendEvent('play', video.currentTime);
-        }
+        updatePlayPauseButton();
+        if (!ignoreEvents) sendEvent('play', video.currentTime);
     });
 
     video.addEventListener('pause', () => {
-        if (!ignoreEvents) {
-            sendEvent('pause', video.currentTime);
-        }
+        updatePlayPauseButton();
+        if (!ignoreEvents) sendEvent('pause', video.currentTime);
     });
 
+    video.addEventListener('loadedmetadata', updatePlayPauseButton);
+
+    // Инициализация источника по умолчанию
+    setVideoSource(videoUrlInput.value, false);
 </script>
 
 </body>
